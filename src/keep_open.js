@@ -1,5 +1,5 @@
 /**
- * Keeping a connection open — WebRequestSdk's `reconnect` option. Once connect() has been called, the connection is
+ * Keeping a connection open — Connection's `reconnect` option (and so WebRequestSdk's). Once connect() has been called, the connection is
  * opened again whenever it closes, until disconnect(): at once when the page is shown again or the device is back
  * online, else after a growing wait (`backoff`, in ms; the last repeats). While the device is offline it waits for it
  * to be online, and a socket the network took away is closed at once (no close comes over a network that is not
@@ -13,9 +13,9 @@
 export const BACKOFF = [1000, 2000, 4000, 8000, 16000, 30000];
 
 export class KeepOpen {
-    constructor(sdk, { backoff = BACKOFF } = {}) {
+    constructor(connection, { backoff = BACKOFF } = {}) {
         if (!Array.isArray(backoff) || !backoff.length) throw new Error("Muffin.WebRequestSdk: reconnect.backoff must be a list of waits (ms)");
-        this._sdk = sdk;
+        this._connection = connection;
         this._backoff = backoff;
         this._kept = false;
         this._attempts = 0;
@@ -45,18 +45,18 @@ export class KeepOpen {
         const again = this.everOpened;
         this.everOpened = true;
         if (!again) return;
-        await this._sdk._subscribeAgain();
-        this._sdk.eventInterface.dispatchMessage("resumed");
+        await this._connection.subscribeAgain();
+        this._connection.emit("resumed");
     }
 
     /** Closed, or an attempt failed: while kept, opened again — once online — after the next wait. */
     lost() {
         if (!this._kept) return;
         if (typeof navigator !== "undefined" && navigator.onLine === false) {
-            this._sdk._setState("offline");   // the "online" event opens it again
+            this._connection.setState("offline");   // the "online" event opens it again
             return;
         }
-        this._sdk._setState("reconnecting");
+        this._connection.setState("reconnecting");
         if (this._timer) return;
         const wait = this._backoff[Math.min(this._attempts, this._backoff.length - 1)];
         this._attempts += 1;
@@ -65,10 +65,10 @@ export class KeepOpen {
 
     /** Open it again now, when kept and not open nor opening (a failure: lost() again, the next wait). */
     now() {
-        const sdk = this._sdk;
-        if (!this._kept || sdk.connected || sdk._connecting) return;
+        const connection = this._connection;
+        if (!this._kept || connection.connected || connection.connecting) return;
         this._clear();
-        sdk.connect().catch(() => this.lost());
+        connection.connect().catch(() => this.lost());
     }
 
     _clear() {
@@ -82,9 +82,9 @@ export class KeepOpen {
         window.addEventListener("online", () => this.now());
         window.addEventListener("offline", () => {
             if (!this._kept) return;
-            const socket = this._sdk._connection?.socket;
+            const socket = this._connection.socket;
             if (socket && socket.readyState <= 1) socket.close();   // CONNECTING or OPEN: its close says the rest
-            else this._sdk._setState("offline");
+            else this._connection.setState("offline");
         });
         if (typeof document !== "undefined") {
             document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") this.now(); });

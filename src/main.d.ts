@@ -13,7 +13,8 @@ export interface GatewayConfig {
   channelInstanceSig?: number;
 }
 
-export type ConnectionState = "idle" | "connecting" | "connected" | "reconnecting" | "offline";
+export type { ConnectionState } from "./core.js";
+import type { ConnectionState } from "./core.js";
 
 export interface ReconnectOptions {
   /** Waits between attempts, in ms; the last repeats (default 1s, 2s, 4s, 8s, 16s, 30s). */
