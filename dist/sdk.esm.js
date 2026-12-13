@@ -1,5 +1,5 @@
 /*!
- * @muffin/atom-websdk v3.6.0
+ * @muffin/atom-websdk v3.7.0
  * Footloose Labs — 2026
  * Includes @muffin/element
  */
