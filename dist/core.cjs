@@ -1,5 +1,5 @@
 /*!
- * @muffin/atom-websdk/core v3.8.0
+ * @muffin/atom-websdk/core v3.9.0
  * Footloose Labs — 2026
  */
 'use strict';
